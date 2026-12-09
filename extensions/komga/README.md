@@ -5,7 +5,7 @@
 - 上游：https://github.com/keiyoushi/extensions-source
 - 基线提交：`5cd0de3e511efea2951ad827a418ca3759368491`
 - 扩展源码：`src/all/komga/`
-- 默认版本：`1.6.78`，发布时可传入 `-PextensionVersion=1.6.N`。
+- 默认版本：`1.6.79`，发布时可传入 `-PextensionVersion=1.6.N`。
 - 上游许可保留在 `LICENSE`。
 
 ## Suwayomi 兼容修复

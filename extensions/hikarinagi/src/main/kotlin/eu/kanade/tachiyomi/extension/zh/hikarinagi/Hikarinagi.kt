@@ -32,7 +32,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-@Suppress("OVERRIDE_DEPRECATION")
 class Hikarinagi : HttpSource(), ConfigurableSource {
     override val name = "Hikarinagi"
     override val lang = "zh"
@@ -97,12 +96,11 @@ class Hikarinagi : HttpSource(), ConfigurableSource {
 
     private fun sessionSummary(): String {
         val fingerprint = sessionFingerprint()
-        val status = if (fingerprint == null) {
+        return if (fingerprint == null) {
             "未保存登录会话"
         } else {
             sessionCheck?.takeIf { it.fingerprint == fingerprint }?.message ?: "已保存会话，尚未验证"
         }
-        return status
     }
 
     private fun sessionFingerprint(): String? {
@@ -157,7 +155,7 @@ class Hikarinagi : HttpSource(), ConfigurableSource {
         })
     }
 
-    private data class SessionCheck(
+    private class SessionCheck(
         val fingerprint: String,
         val message: String,
         val checkedAt: Long = System.nanoTime(),

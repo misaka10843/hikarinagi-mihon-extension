@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Hikarinagi | [extensions/hikarinagi](extensions/hikarinagi/README.md) | 1.4.5 | 根 Gradle 多模块工程 |
 | 栗子漫畫 | [extensions/lizilizi](extensions/lizilizi/README.md) | 1.4.1 | 根 Gradle 多模块工程 |
-| Komga | [extensions/komga](extensions/komga/README.md) | 1.6.78 | 独立 Gradle / Keiyoushi 工程 |
+| Komga | [extensions/komga](extensions/komga/README.md) | 1.6.79 | 独立 Gradle / Keiyoushi 工程 |
 
 保留三个扩展原有的包名、源 ID、配置键和独立版本号。Komga 的上游框架使用更新的编译工具链，因此在同一仓库内保留独立构建。
 
@@ -43,7 +43,7 @@ $env:JAVA17_HOME = 'D:\PL\java\17'
 | --- | --- |
 | Hikarinagi | `extensions/hikarinagi/build/outputs/apk/debug/hikarinagi-debug.apk` |
 | 栗子漫畫 | `extensions/lizilizi/build/outputs/apk/debug/lizilizi-debug.apk` |
-| Komga | `extensions/komga/src/all/komga/build/outputs/apk/release/tachiyomi-all.komga-v1.6.78.apk` |
+| Komga | `extensions/komga/src/all/komga/build/outputs/apk/release/tachiyomi-all.komga-v1.6.79.apk` |
 
 调试包及未配置正式密钥时的 Komga 发布包使用本地调试签名。不同签名可能导致无法覆盖安装已有扩展，替换前备份宿主数据。
 

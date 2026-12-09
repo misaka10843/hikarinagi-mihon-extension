@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.extension.all.komga
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
-import android.text.InputType
 import android.widget.Toast
 import androidx.preference.MultiSelectListPreference
 import androidx.preference.PreferenceScreen
@@ -434,17 +433,13 @@ class Komga(
             summary = addressSummary(baseUrl),
             getSummary = addressSummary,
             dialogMessage = "Komga sources on the same hostname share one login, even on different ports. To use another account on the same server, add it under another hostname (an extra DNS entry).",
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
             validate = { it.toHttpUrlOrNull() != null },
-            validationMessage = "The URL is invalid or malformed",
             key = PREF_ADDRESS,
         ) {
             if (apiKey.isNotBlank() || (username.isNotBlank() && password.isNotBlank())) {
                 logIn()
             }
         }
-
-        // API key preference (takes precedence over username/password)
         val apiKeySummary: (String) -> String = {
             if (it.isBlank()) {
                 "Optional: Use an API key for authentication"
@@ -457,14 +452,12 @@ class Komga(
             default = "",
             summary = apiKeySummary(apiKey),
             getSummary = apiKeySummary,
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
             key = PREF_API_KEY,
         ) {
             if (baseUrl.isNotBlank()) {
                 logIn()
             }
         }
-        // Only show username/password if API key is not set
         if (apiKey.isBlank()) {
             val usernameSummary: (String) -> String = { it.ifBlank { "The user account email" } }
             screen.addEditTextPreference(
@@ -487,7 +480,6 @@ class Komga(
                 default = "",
                 summary = passwordSummary(password),
                 getSummary = passwordSummary,
-                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
                 key = PREF_PASSWORD,
             ) {
                 if (baseUrl.isNotBlank() && apiKey.isBlank() && username.isNotBlank()) {
@@ -515,7 +507,6 @@ class Komga(
             key = PREF_CHAPTER_NAME_TEMPLATE,
             title = "Chapter title format",
             summary = "Customize how chapter names appear. Chapters in read lists will always be prefixed by the series' name.",
-            inputType = InputType.TYPE_CLASS_TEXT,
             default = PREF_CHAPTER_NAME_TEMPLATE_DEFAULT,
             dialogMessage = """
             |Supported placeholders:
@@ -537,7 +528,6 @@ class Komga(
                     false
                 }
             },
-            validationMessage = "Invalid chapter title format",
         )
 
         screen.addEditTextPreference(
@@ -545,9 +535,7 @@ class Komga(
             title = "Scanlator name separator",
             summary = "Character to use as delimiter for multiple authors",
             default = PREF_SCANLATOR_SEP_DEFAULT,
-            inputType = InputType.TYPE_CLASS_TEXT,
             validate = { it.length == 1 },
-            validationMessage = "Only one character",
         )
     }
 

@@ -17,7 +17,6 @@ public class VerifySerializers {
                 if (!Arrays.asList(reader.getInterfaces()).contains("kotlinx/serialization/internal/GeneratedSerializer")) continue;
                 String name = reader.getClassName().replace('/', '.');
                 Class<?> cls = Class.forName(name, false, VerifySerializers.class.getClassLoader());
-                if (!GeneratedSerializer.class.isAssignableFrom(cls) || cls.isInterface() || Modifier.isAbstract(cls.getModifiers())) continue;
                 GeneratedSerializer<?> serializer;
                 try {
                     Field instance = Arrays.stream(cls.getDeclaredFields())
@@ -40,6 +39,7 @@ public class VerifySerializers {
                 if (serializer.getDescriptor().getSerialName().endsWith("LibraryDto")) {
                     checkLibraryJson(serializer);
                 }
+                checkDtoJson(serializer);
                 checked++;
             }
         }
@@ -47,13 +47,38 @@ public class VerifySerializers {
         System.out.println("Verified " + checked + " converted serializers");
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void checkLibraryJson(KSerializer serializer) {
+    private static <T> void checkLibraryJson(KSerializer<T> serializer) {
         String fixture = "{\"id\":\"library-1\",\"name\":\"Local library\"}";
-        Object library = Json.Default.decodeFromString(serializer, fixture);
+        T library = Json.Default.decodeFromString(serializer, fixture);
         if (!fixture.equals(Json.Default.encodeToString(serializer, library))) {
             throw new AssertionError("Library JSON round trip failed");
         }
         System.out.println("Library JSON round trip passed");
+    }
+
+    private static <T> void checkDtoJson(KSerializer<T> serializer) {
+        String name = serializer.getDescriptor().getSerialName();
+        String fixture = switch (name.substring(name.lastIndexOf('.') + 1)) {
+            case "PageWrapperDto" -> """
+                {"content":["sample"],"last":true}
+                """;
+            case "SeriesDto" -> """
+                {"id":"series-1","booksCount":1,
+                 "metadata":{"status":"ENDED","title":"Sample","summary":"","genres":[],"tags":[]},
+                 "booksMetadata":{"summary":""}}
+                """;
+            case "BookDto" -> """
+                {"id":"book-1","seriesTitle":"Sample","created":null,
+                 "fileLastModified":"2026-12-09T00:00:00Z","sizeBytes":1024,"size":"1 KB","media":{},
+                 "metadata":{"title":"Chapter","summary":"","number":"1","numberSort":1,
+                             "releaseDate":null,"authors":[],"tags":[]}}
+                """;
+            case "ReadListDto" -> "{\"id\":\"list-1\",\"name\":\"Sample\",\"summary\":\"\"}";
+            default -> null;
+        };
+        if (fixture == null) return;
+        T value = Json.Default.decodeFromString(serializer, fixture);
+        Json.Default.decodeFromString(serializer, Json.Default.encodeToString(serializer, value));
+        System.out.println("DTO JSON decode passed: " + name);
     }
 }

@@ -9,4 +9,3 @@ local.properties
 *.p12
 *.log
 *.apk
-**/verification/build/

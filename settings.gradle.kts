@@ -6,8 +6,12 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven("https://jitpack.io") { content { includeGroup("com.github.keiyoushi") } }
-        maven("https://jitpack.io") { content { includeGroup("com.github.tachiyomiorg") } }
+        maven("https://jitpack.io") {
+            content {
+                includeGroup("com.github.keiyoushi")
+                includeGroup("com.github.tachiyomiorg")
+            }
+        }
     }
 }
 

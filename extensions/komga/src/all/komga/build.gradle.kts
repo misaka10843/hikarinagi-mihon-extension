@@ -6,7 +6,7 @@ plugins {
 
 keiyoushi {
     name = "Komga"
-    val releaseVersion = providers.gradleProperty("extensionVersion").orElse("1.6.78").get()
+    val releaseVersion = providers.gradleProperty("extensionVersion").orElse("1.6.79").get()
     versionCode = Regex("""1\.6\.([1-9][0-9]{0,8})""").matchEntire(releaseVersion)
         ?.groupValues?.get(1)?.toInt() ?: error("extensionVersion must be 1.6.N")
     contentWarning = ContentWarning.SAFE

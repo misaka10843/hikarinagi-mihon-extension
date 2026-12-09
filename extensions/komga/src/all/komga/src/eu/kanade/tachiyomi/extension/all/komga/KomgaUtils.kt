@@ -20,9 +20,7 @@ fun PreferenceScreen.addEditTextPreference(
     summary: String,
     getSummary: (String) -> String = { summary },
     dialogMessage: String? = null,
-    inputType: Int? = null,
     validate: ((String) -> Boolean)? = null,
-    validationMessage: String? = null,
     key: String = title,
     restartRequired: Boolean = false,
     onComplete: (String) -> Unit = {},
@@ -35,7 +33,6 @@ fun PreferenceScreen.addEditTextPreference(
         dialogTitle = title
         this.dialogMessage = dialogMessage
 
-        // Suwayomi has no Android text watchers; validate through the preference callback.
         setOnPreferenceChangeListener { _, newValue ->
             try {
                 val text = newValue as String
