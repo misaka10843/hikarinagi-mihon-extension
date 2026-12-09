@@ -1,32 +1,58 @@
-# Hikarinagi Suwayomi / Mihon 扩展
+# Suwayomi / Mihon 扩展
 
-支持热门、最近更新、搜索、漫画详情、卷／话／番外目录和逐页阅读。
+以 Hikarinagi 原仓库为基础维护三个独立扩展，每个扩展分别生成 APK。
 
-## 登录
+| 扩展 | 源码与说明 | 默认版本 | 构建 |
+| --- | --- | --- | --- |
+| Hikarinagi | [extensions/hikarinagi](extensions/hikarinagi/README.md) | 1.4.5 | 根 Gradle 多模块工程 |
+| 栗子漫畫 | [extensions/lizilizi](extensions/lizilizi/README.md) | 1.4.1 | 根 Gradle 多模块工程 |
+| Komga | [extensions/komga](extensions/komga/README.md) | 1.6.78 | 独立 Gradle / Keiyoushi 工程 |
 
-- **Suwayomi-Server**：在 WebUI 上传 APK。启用服务端 KCEF WebView，从 Hikarinagi 图源打开 Suwayomi 的 WebView，在官网登录，等待跳回官网后关闭 WebView。扩展复用 Suwayomi 的 Cookie 容器。用客户端浏览器单独打开官网时，会话保存在客户端浏览器的 Cookie 容器里。
-- **Mihon**：安装 APK 并在扩展列表中信任它。在 Hikarinagi 图源菜单中选择「在 WebView 中打开」并登录官网。
+保留三个扩展原有的包名、源 ID、配置键和独立版本号。Komga 的上游框架使用更新的编译工具链，因此在同一仓库内保留独立构建。
 
-如果 Suwayomi 没有服务端 WebView，在普通浏览器登录官网，从开发者工具「网络」里选一个发给 `www.hikarinagi.org` 的请求，复制其请求头中的 `Cookie` 值，再到 **Hikarinagi 图源设置 → Hikarinagi 登录 / 导入会话** 粘贴保存。只接受官网的 `hikari_access_token`、`hikari_refresh_token` 和 `hikari_id_token`，由宿主的 Cookie 容器保存。Cookie 相当于登录凭证，请在自己的 Suwayomi 实例操作。输入「清除」可清除扩展会话。
+## 本地构建
 
-登录后刷新图源或重新打开章节。旧版已缓存的「需登录」标签需要刷新漫画章节列表。阅读权限和会话有效性由官网在打开章节时验证。
-
-「Hikarinagi 登录状态」单独显示会话和验证结果。打开设置时，扩展会通过原有的限速队列检查已保存的会话。相同会话的结果缓存五分钟。Suwayomi WebUI 显示「正在验证」时，稍后重新打开设置即可看到结果和账号昵称。
-
-## 请求速度
-
-扩展发起的请求一次只执行一条，响应体完整接收后至少等待 1.5 秒。包括列表、封面、详情、章节、页清单和单页图片。站点 WebView 自身加载页面所发出的请求由 WebView 管理。
-
-- HTTP 429 或站点限流错误至少暂停 2 分钟。收到 `Retry-After` 或限流重置时间时，以更晚的时间为准。
-- HTTP 403 至少暂停 5 分钟。服务异常、网络故障和会话限制也会触发暂停。连续异常会延长等待时间。
-- 暂停期间排队和新发起的请求在本地失败。冷却后手动重试，扩展没有后台重试任务。冷却计时保存在宿主进程内，若重启宿主，请继续等到提示的时间再试。
-
-## 构建
-
-使用 JDK 17 和 Android SDK 35，设置 `JAVA_HOME`、`ANDROID_HOME`。Windows 下运行：
+Hikarinagi 和栗子漫畫使用 JDK 17、Android SDK 35。Komga 使用 JDK 21、Android SDK 37。Windows 的示例配置：
 
 ```powershell
-.\gradlew.bat testDebugUnitTest assembleDebug
+$env:JAVA_HOME = 'D:\PL\java\17'
+$env:ANDROID_HOME = 'D:\PL\android-sdk'
+.\gradlew.bat :extensions:hikarinagi:testDebugUnitTest :extensions:hikarinagi:assembleDebug
+.\gradlew.bat :extensions:lizilizi:assembleDebug :extensions:lizilizi:lintDebug
 ```
 
-产物为 `build/outputs/apk/debug/hikarinagi-mihon-extension-debug.apk`，使用本机的调试签名。APK 的应用名称使用字符串资源，以便 Suwayomi 的 APK 解析器可以读取资源表。
+Komga 单独构建并运行 APK 转 JVM 的序列化回归检查：
+
+```powershell
+$env:JAVA_HOME = 'D:\PL\java\21'
+Push-Location extensions\komga
+.\gradlew.bat -I mirrors.init.gradle :src:all:komga:assembleRelease :src:all:komga:lintRelease
+.\gradlew.bat -p verification verifySerializers
+Pop-Location
+```
+
+根目录也提供 `buildAll` 和 `checkAll`：前者构建三个扩展，后者运行 Hikarinagi 单元测试、栗子漫畫 Lint 和 Komga 构建、Lint、序列化回归检查。根工程的 JDK 17 工具链需要已安装。
+
+```powershell
+$env:JAVA_HOME = 'D:\PL\java\21'
+$env:JAVA17_HOME = 'D:\PL\java\17'
+.\gradlew.bat buildAll checkAll
+```
+
+| 扩展 | 默认本地产物 |
+| --- | --- |
+| Hikarinagi | `extensions/hikarinagi/build/outputs/apk/debug/hikarinagi-debug.apk` |
+| 栗子漫畫 | `extensions/lizilizi/build/outputs/apk/debug/lizilizi-debug.apk` |
+| Komga | `extensions/komga/src/all/komga/build/outputs/apk/release/tachiyomi-all.komga-v1.6.78.apk` |
+
+调试包及未配置正式密钥时的 Komga 发布包使用本地调试签名。不同签名可能导致无法覆盖安装已有扩展，替换前备份宿主数据。
+
+## 发布
+
+GitHub Actions 的 **Build and publish extension APK** 工作流可选择扩展及版本号：Hikarinagi / 栗子漫畫为 `1.4.N`，Komga 为 `1.6.N`。工作流使用现有的四个签名 Secrets：`APK_KEYSTORE_BASE64`、`APK_STORE_PASSWORD`、`APK_KEY_ALIAS`、`APK_KEY_PASSWORD`。
+
+Hikarinagi 继续使用 `v1.4.N` 标签；栗子漫畫使用 `lizilizi-v1.4.N`，Komga 使用 `komga-v1.6.N`。各扩展独立检查版本递增。Komga 发布前必须通过转换后的序列化器回归检查。
+
+## 验证范围
+
+合并后的本地验证结果见 [docs/merge-validation.md](docs/merge-validation.md)。各扩展的登录、限流和历史实测边界保留在各自 README 中。

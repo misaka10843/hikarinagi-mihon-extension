@@ -1,0 +1,17 @@
+beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven { url = uri('https://maven.aliyun.com/repository/google') }
+        maven { url = uri('https://maven.aliyun.com/repository/gradle-plugin') }
+        maven { url = uri('https://maven.aliyun.com/repository/public') }
+    }
+}
+settingsEvaluated { settings ->
+    def originalRepositories = settings.dependencyResolutionManagement.repositories.toList()
+    settings.dependencyResolutionManagement.repositories.clear()
+    settings.dependencyResolutionManagement.repositories {
+        maven { url = uri('https://maven.aliyun.com/repository/google') }
+        maven { url = uri('https://maven.aliyun.com/repository/public') }
+        originalRepositories.each { add(it) }
+        maven { url = uri('https://jitpack.io') }
+    }
+}

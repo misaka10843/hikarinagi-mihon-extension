@@ -1,50 +1,33 @@
 plugins {
-    id("com.android.application") version "8.7.3"
-    kotlin("android") version "2.1.21"
+    id("com.android.application") version "8.7.3" apply false
+    kotlin("android") version "2.1.21" apply false
 }
 
-val releaseVersion = providers.gradleProperty("extensionVersion").orElse("1.4.5").get()
-val releaseCode = Regex("""1\.4\.([1-9][0-9]{0,8})""").matchEntire(releaseVersion)
-    ?.groupValues?.get(1)?.toInt() ?: error("extensionVersion 必须是 1.4.N，N 为正整数")
-val releaseKeystore = providers.environmentVariable("APK_KEYSTORE_PATH").orNull
+val komgaDirectory = layout.projectDirectory.dir("extensions/komga")
+val windows = System.getProperty("os.name").startsWith("Windows")
+fun komgaCommand(vararg arguments: String): List<String> =
+    (if (windows) listOf("cmd", "/c", "gradlew.bat") else listOf("bash", "./gradlew")) + arguments
 
-android {
-    namespace = "eu.kanade.tachiyomi.extension.zh.hikarinagi"
-    compileSdk = 35
-
-    defaultConfig {
-        applicationId = namespace
-        minSdk = 26
-        targetSdk = 35
-        versionCode = releaseCode
-        versionName = releaseVersion
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    if (releaseKeystore != null) {
-        signingConfigs.create("releaseKey") {
-            storeFile = file(releaseKeystore)
-            storePassword = providers.environmentVariable("APK_STORE_PASSWORD").get()
-            keyAlias = providers.environmentVariable("APK_KEY_ALIAS").get()
-            keyPassword = providers.environmentVariable("APK_KEY_PASSWORD").get()
-        }
-        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("releaseKey")
-    }
+val buildKomga by tasks.registering(Exec::class) {
+    group = "build"
+    description = "Build Komga with its own Gradle toolchain and run release lint."
+    workingDir(komgaDirectory)
+    commandLine(komgaCommand("-I", "mirrors.init.gradle", ":src:all:komga:assembleRelease", ":src:all:komga:lintRelease"))
 }
 
-kotlin { jvmToolchain(17) }
+val verifyKomga by tasks.registering(Exec::class) {
+    group = "verification"
+    dependsOn(buildKomga)
+    workingDir(komgaDirectory)
+    commandLine(komgaCommand("-p", "verification", "verifySerializers"))
+}
 
-dependencies {
-    compileOnly(kotlin("stdlib"))
-    compileOnly("com.github.keiyoushi:extensions-lib:v1.4.2.1") { isTransitive = false }
-    compileOnly("com.squareup.okhttp3:okhttp:5.0.0-alpha.14")
-    compileOnly("io.reactivex:rxjava:1.3.8")
-    compileOnly("androidx.preference:preference:1.2.1") { isTransitive = false }
-    testImplementation("junit:junit:4.13.2")
-    testImplementation(kotlin("stdlib"))
-    testImplementation("com.squareup.okhttp3:okhttp:5.0.0-alpha.14")
-    testImplementation("org.json:json:20250107")
+tasks.register("buildAll") {
+    group = "build"
+    dependsOn(":extensions:hikarinagi:assembleDebug", ":extensions:lizilizi:assembleDebug", buildKomga)
+}
+
+tasks.register("checkAll") {
+    group = "verification"
+    dependsOn(":extensions:hikarinagi:testDebugUnitTest", ":extensions:lizilizi:lintDebug", verifyKomga)
 }

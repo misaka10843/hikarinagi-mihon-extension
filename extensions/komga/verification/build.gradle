@@ -1,0 +1,26 @@
+plugins { id 'java' }
+repositories { maven { url = uri('https://maven.aliyun.com/repository/public') }; mavenCentral() }
+dependencies {
+    implementation 'de.femtopedia.dex2jar:dex-tools:2.4.39'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0'
+}
+tasks.register('convert', JavaExec) {
+    dependsOn 'classes'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ConvertApk'
+    doFirst {
+        def apk = providers.gradleProperty('apk').orElse(provider {
+            def output = file('../src/all/komga/build/outputs/apk/release')
+            def metadata = new groovy.json.JsonSlurper().parse(new File(output, 'output-metadata.json'))
+            if (metadata.elements.size() != 1) throw new GradleException('Expected one Komga APK')
+            new File(output, metadata.elements[0].outputFile).absolutePath
+        }).get()
+        setArgs([apk, layout.buildDirectory.file('converted.jar').get().asFile.absolutePath])
+    }
+}
+tasks.register('verifySerializers', JavaExec) {
+    dependsOn 'classes', 'convert'
+    classpath = sourceSets.main.runtimeClasspath + files(layout.buildDirectory.file('converted.jar'))
+    mainClass = 'VerifySerializers'
+    args layout.buildDirectory.file('converted.jar').get().asFile.absolutePath
+}
